@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ThoughtLens AI Reasoning Analyzer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1f1c2c, #928dab);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 900px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 40px;
+            color: white;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 32px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 130px;
+            border-radius: 12px;
+            border: none;
+            padding: 15px;
+            font-size: 16px;
+            resize: none;
+            outline: none;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 12px 30px;
+            font-size: 16px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            background: #00c6ff;
+            background: linear-gradient(to right, #0072ff, #00c6ff);
+            color: white;
+            font-weight: bold;
+            transition: 0.3s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+        }
+
+        .score {
+            font-size: 40px;
+            font-weight: bold;
+            margin-top: 30px;
+            text-align: center;
+            color: #00ffcc;
+        }
+
+        .section {
+            margin-top: 25px;
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 12px;
+        }
+
+        .section h3 {
+            margin-top: 0;
+        }
+
+        ul {
+            padding-left: 20px;
+        }
+
+        .error {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            background: rgba(255, 0, 0, 0.2);
+            color: #ffcccc;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+
+        .loading {
+            margin-top: 20px;
+            text-align: center;
+            font-style: italic;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <h1>ThoughtLens – AI Reasoning Analyzer</h1>
+
+    <textarea id="argument" placeholder="Enter your argument here..."></textarea>
+
+    <button onclick="analyze()">Analyze</button>
+
+    <div id="loading" class="loading"></div>
+    <div id="result"></div>
+
+</div>
+
+<script>
+async function analyze() {
+    const text = document.getElementById("argument").value;
+    const resultDiv = document.getElementById("result");
+    const loadingDiv = document.getElementById("loading");
+
+    resultDiv.innerHTML = "";
+    loadingDiv.innerHTML = "Analyzing argument...";
+
+    const response = await fetch("/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text })
+    });
+
+    const data = await response.json();
+
+    loadingDiv.innerHTML = "";
+
+    if (data.gemini_error || data.error) {
+        resultDiv.innerHTML = `
+            <div class="error">
+                ${JSON.stringify(data, null, 2)}
+            </div>
+        `;
+        return;
+    }
+
+    resultDiv.innerHTML = `
+        <div class="score">Score: ${data.final_score}</div>
+
+        <div class="section">
+            <h3>Fallacies</h3>
+            <ul>${data.fallacies.map(f => `<li>${f}</li>`).join("")}</ul>
+        </div>
+
+        <div class="section">
+            <h3>Biases</h3>
+            <ul>${data.biases.map(b => `<li>${b}</li>`).join("")}</ul>
+        </div>
+
+        <div class="section">
+            <h3>Weak Assumptions</h3>
+            <ul>${data.weak_assumptions.map(w => `<li>${w}</li>`).join("")}</ul>
+        </div>
+
+        <div class="section">
+            <h3>Improved Version</h3>
+            <p>${data.improved_version}</p>
+        </div>
+    `;
+}
+</script>
+
+</body>
+</html>
